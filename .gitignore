@@ -1,0 +1,5 @@
+# netcdfs
+*.nc
+
+# specific frequently edited scripts
+*.py
