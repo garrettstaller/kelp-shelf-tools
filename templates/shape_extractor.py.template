@@ -1,0 +1,120 @@
+# Initialization             ![
+# operating system
+import os
+import sys
+# numerics
+import numpy as np
+import xarray as xr
+# figure
+import matplotlib
+matplotlib.use('TkAgg')
+import matplotlib.pyplot as plt
+import cmocean
+# geospatial data handling
+import pyproj
+import rasterio
+from rasterio.crs import CRS
+from rasterio.warp import transform
+from rasterio.warp import transform_bounds, reproject, Resampling
+# PATH TO SOURCE CODE:
+KELPSHELF_PATH = f"{os.environ['KELPSHELF_ROOT']}/kelp-shelf-tools/src"
+sys.path.append(KELPSHELF_PATH)
+#                            !]
+
+# --- File Names --- #
+file        = "<file_name>.tif"   # Name of quarterly averaged .tif file from Kelp Watch
+output_name = "<insert_name>"     # File will be outputted as <output_name>_shape.nc
+
+# --- Paths --- #
+# BEST PRACTICE: add this script to your OS PATH and run in location of your specified kelp watch .tif file
+path      = os.getcwd()
+file_path = f"{path}/{file}"
+
+# --- Data Handling --- #
+# Minumum Canopy Biomass
+min_bio = 'min'   # 'min' means the lowest non-zero biomass value will define kelp mask (can be set to X biomass)
+# Slicing Bounds
+# NOTE: If any of the below are set to None, user will select indices via COMMAND LINE INPUT 
+left_col, bottom_row = None, None
+right_col,upper_row  = None, None
+# Buffer Size (in grd-points)
+buffer = 1
+
+# --- Switches --- #
+interactive = True   # Force user inputs and plotting
+plotting    = False  # Can be turned on even when not interative inputs for reference
+plot_coords = False  # Slows down performance quite a bit...
+
+# Prepare to Run Source Code ![
+
+# Force swtiches based on inputs
+if interactive==False:  # Force it back on if needed...
+  interactive = True if ((not left_col) or (not bottom_row) or (not right_col) or (not upper_row)) else False
+# apply changes to other conditionals if neeeded
+plotting = plotting if not interactive else True
+
+#                            !]
+
+# Important Functions        ![
+
+# Given users path, returns geospatial data in array format as meshgrid of either raster or curvilinear lat/lon
+def geotiff_to_lonlat(path,coords=True):
+    ds = rasterio.open(path)
+
+    data = ds.read(1)
+
+    rows, cols = np.meshgrid(
+        np.arange(ds.height),
+        np.arange(ds.width),
+        indexing="ij"
+    )
+
+    if coords:
+      xs, ys = rasterio.transform.xy(
+          ds.transform,
+          rows,
+          cols,
+          offset="center"
+      )
+
+      lon, lat = rasterio.warp.transform(
+          ds.crs,
+          "EPSG:4326",
+          np.ravel(xs),
+          np.ravel(ys)
+      )
+
+      lon = np.asarray(lon).reshape(ds.shape)
+      lat = np.asarray(lat).reshape(ds.shape)
+
+      return data, lon, lat
+    else:
+      return data, cols, rows
+
+#                            !]
+
+if plotting:
+# Plotting Options           ![
+
+  # set style
+  tick_dir="out"
+  plt.rc('text', usetex=True)
+  plt.rc('font', weight='bold')
+  
+  plt.rcParams['xtick.major.width']=1
+  plt.rcParams['ytick.major.width']=1
+  plt.rcParams['xtick.minor.width']=1
+  plt.rcParams['ytick.minor.width']=1
+  
+  plt.rcParams['mathtext.fontset'] = 'stix'
+  plt.rcParams['font.family'] = 'STIXGeneral'
+  plt.rcParams["axes.labelweight"] = "bold"
+  plt.rcParams["font.weight"] = "bold"
+
+#                            !]
+
+print(f"Running shape_extractor.py in {os.getcwd()} with: \n \
+      - Biomass Minimum: {min_bio} \n \
+      - Interactive Slicing: {'on' if interactive else 'off'} \n \n")
+
+exec(open(KELPSHELF_PATH+'/shape_extractor_src.py').read())

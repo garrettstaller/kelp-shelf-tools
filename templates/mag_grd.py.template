@@ -1,0 +1,87 @@
+# Initialization             ![
+# operating system
+import os
+import sys
+import glob
+# numerics and data handling
+import xarray as xr
+from scipy.stats import skewnorm
+from scipy.interpolate import RegularGridInterpolator
+from scipy.ndimage import rotate
+import numpy as np
+# plotting
+import matplotlib
+matplotlib.use('TkAgg')
+import matplotlib.pyplot as plt
+# roms py 
+ROMSPY_PATH = f"{os.environ['ROMSPY_ROOT']}/src"
+sys.path.append(ROMSPY_PATH)
+import nc_read_write as nc
+import plot_utils as pu
+# kelp shelf
+KELPSHELF_PATH = f"{os.environ['KELPSHELF_ROOT']}/kelp-shelf-tools/src"
+sys.path.append(KELPSHELF_PATH)
+# misc.
+import tqdm
+
+
+#                            !]
+
+# --- File Path, Names and Info --- #
+# Input Files:
+pregrd_path = '<path/to/shape/file.nc>'  # Full path to shape netCDF file
+grd_path    = '<path/to/grd/file.nc>'    # Full path to ROMS grd you wish to place kelp forest on
+# Output Specifics:
+output_name = '<insert_name>'            # Full file name
+regime      = '<location> <year> <QX>'   # Saved as attribute for location and timing of kelp forest geometry
+
+# --- Kelp Parameters --- #
+# Biomass
+biomass = 500  # UNITS: dry grams per square meter (dry g/m2)
+# Anchor Point
+# NOTE: the anchor point is simply the grid cell the kelp forest geometry is added onto the ROMS grid from
+#       if unsure, set one or both to None to force interactive switch that lets you place via mouseclick
+anchor_x, anchor_y = None, None
+
+# --- Switches --- #
+interactive = True   # Force place the kelp forest by hand on ROMS Grid
+plotting    = True   # Automatically on if plotting interactively
+auto_save   = True   # Immediately saves to NetCDF
+transpose   = True   # Transpose kelp data effectively rotating it 90 degrees (ex. better align with flat idealized grid)
+
+# Prepare to Run Source Code ![
+
+# Force Switches...
+if interactive==False:
+  interactive = True if ((not anchor_x) or (not anchor_y)) else False
+
+plotting = plotting if not interactive else True  # only corrects if interactive is back online
+
+#                            !]
+
+if plotting:
+# --- Plot Params --- #      ![
+  # set style
+  tick_dir="out"
+  plt.rc('text', usetex=True)
+  plt.rc('font', weight='bold')
+  
+  plt.rcParams['xtick.major.width']=1
+  plt.rcParams['ytick.major.width']=1
+  plt.rcParams['xtick.minor.width']=1
+  plt.rcParams['ytick.minor.width']=1
+  
+  plt.rcParams['mathtext.fontset'] = 'stix'
+  plt.rcParams['font.family'] = 'STIXGeneral'
+  plt.rcParams["axes.labelweight"] = "bold"
+  plt.rcParams["font.weight"] = "bold"
+  #                            !]
+
+print(f"Running mag_grd.py in {os.getcwd()} with: \n \
+      - Shape: {pregrd_path.split('/')[-1]} \n \
+      - Regime: {regime} \n \
+      - Biomass: {biomass} dry g/m2 \n \
+      - Interactive Mode: {'on' if interactive else 'off'} \n \
+      - Saving as: {output_name} \n \n")
+      
+exec(open(KELPSHELF_PATH + '/mag_grd_src.py').read())
