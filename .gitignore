@@ -3,3 +3,4 @@
 
 # specific frequently edited scripts
 *.py
+!src/*.py
